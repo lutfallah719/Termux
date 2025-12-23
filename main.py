@@ -1,46 +1,37 @@
 import os
-import json
-import re
-from datetime import datetime
-from openai import OpenAI
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
-from telegram.ext import ApplicationBuilder, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
+from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, ContextTypes
 
-TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+# قراءة التوكن من Environment Variables
+TOKEN = os.environ.get("BOT_TOKEN")
 if not TOKEN:
-    raise ValueError("TELEGRAM_BOT_TOKEN environment variable is not set")
+    raise ValueError("BOT_TOKEN environment variable not found!")
 
-# OpenAI مدمج في Replit - بدون API key مطلوب
-AI_INTEGRATIONS_OPENAI_API_KEY = os.environ.get("AI_INTEGRATIONS_OPENAI_API_KEY", "dummy")
-AI_INTEGRATIONS_OPENAI_BASE_URL = os.environ.get("AI_INTEGRATIONS_OPENAI_BASE_URL", "")
-
-client = OpenAI(
-    api_key=AI_INTEGRATIONS_OPENAI_API_KEY,
-    base_url=AI_INTEGRATIONS_OPENAI_BASE_URL
-) if AI_INTEGRATIONS_OPENAI_BASE_URL else None
-
-# ملفات التخزين
-TASKS_FILE = "tasks.json"
-STATS_FILE = "stats.json"
-CHALLENGES_FILE = "challenges.json"
-
-user_data = {}
-
-def load_json(file):
-    if os.path.exists(file):
-        try:
-            with open(file, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except:
-            return {}
-    return {}
-
-def save_json(file, data):
-    with open(file, 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-def get_main_keyboard():
+# دالة بدء البوت
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
-        [InlineKeyboardButton("📝 مهامي", callback_data="my_tasks"),
-         InlineKeyboardButton("➕ مهمة جديدة", callback_data="add_task")],
+        [InlineKeyboardButton("ابدأ", callback_data="start")],
+        [InlineKeyboardButton("معلومات", callback_data="info")]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    await update.message.reply_text("مرحبًا! اختر من الأزرار:", reply_markup=reply_markup)
 
+# دالة التعامل مع ضغط الأزرار
+async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    
+    if query.data == "start":
+        await query.edit_message_text("لقد ضغطت على زر ابدأ!")
+    elif query.data == "info":
+        await query.edit_message_text("هذه نسخة تجريبية للبوت.")
+
+# تشغيل البوت
+if __name__ == "__main__":
+    app = ApplicationBuilder().token(TOKEN).build()
+    
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CallbackQueryHandler(button_handler))
+    
+    print("البوت يعمل الآن...")
+    app.run_polling()
